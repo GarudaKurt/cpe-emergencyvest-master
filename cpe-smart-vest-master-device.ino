@@ -1,4 +1,7 @@
 #include <Wire.h>
+#include "fallDetection.h"
+#include "configFirebsae.h"
+
 // master device
 const int mq135Pin = 32;
 const int mq7Pin = 35;
@@ -12,6 +15,8 @@ unsigned long lastSendTime = 0;
 const unsigned long SEND_INTERVAL = 2000;
 
 String rxBuffer = "";
+FALLDETECTION gyro;
+CONFIGFIREBASE conf;
 
 void parseSlaveData(String data) {
   int dIdx = data.indexOf("D:");
@@ -26,7 +31,11 @@ void parseSlaveData(String data) {
 
 void setup() {
   Serial.begin(115200);
-  Wire.begin(); 
+  Wire.begin();
+  gyro.initMPU();
+  delay(1000);
+  conf.initFirebase();
+  delay(1500);
   Serial.println("Master ready");
 }
 
@@ -68,7 +77,7 @@ void loop() {
       Serial.println("From slave: " + received);
       parseSlaveData(received);
     }
-
+    conf.sendFirebaseData(mq135Val, mq7Val, dustDensity, temperature, gyro.isPersonFainted());
     Serial.print("CO: ");   Serial.println(mq135Val);
     Serial.print("AQ: ");   Serial.println(mq7Val);
     Serial.print("Dust: "); Serial.println(dustDensity);
